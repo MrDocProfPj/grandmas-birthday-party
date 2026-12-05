@@ -1,9 +1,14 @@
-export const PEOPLE = ["Madeline", "Kenny", "JZ", "Jay", "Crit", "Morgan", "Almond"];
+export const PEOPLE = ["Kim", "Kenny", "Madeline", "Parker"];
+
+// Domino's deal: 2 or more Large 2-topping pizzas, $11.99 each.
+export const SIZE = "Large";
+export const MAX_TOPPINGS = 2;
 
 export const CRUSTS = [
   { name: "Hand Tossed", extra: false },
-  { name: "Handmade Pan", extra: true },
+  { name: "Brooklyn Style", extra: false },
   { name: "Crunchy Thin", extra: false },
+  { name: "Parmesan Stuffed Crust", extra: true },
 ];
 
 export const SAUCES = [

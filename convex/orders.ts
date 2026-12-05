@@ -29,7 +29,7 @@ export const addPizza = mutation({
   },
   handler: async (ctx, args) => {
     await assertUnlocked(ctx);
-    if (args.toppings.length > 3) throw new Error("Max 3 toppings");
+    if (args.toppings.length > 2) throw new Error("Max 2 toppings");
     await ctx.db.insert("pizzas", args);
   },
 });

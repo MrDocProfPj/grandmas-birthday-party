@@ -2,7 +2,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import type { Id } from "../convex/_generated/dataModel";
-import { CHEESE, CRUSTS, EXTRAS, PEOPLE, SAUCES, SAUCE_CUPS, TOPPINGS } from "./menu";
+import { CHEESE, CRUSTS, EXTRAS, MAX_TOPPINGS, PEOPLE, SAUCES, SAUCE_CUPS, SIZE, TOPPINGS } from "./menu";
+
+const TITLE = "🎂 Grandma's Birthday Party";
+// Old names from past orders on this domain share localStorage; ignore them.
+const storedMe = () => {
+  const n = localStorage.getItem("me");
+  return n && PEOPLE.includes(n) ? n : null;
+};
 
 type Screen =
   | { kind: "home" }
@@ -16,10 +23,8 @@ const isHost = new URLSearchParams(location.search).has("host");
 export default function App() {
   const data = useQuery(api.orders.all);
   const setDone = useMutation(api.orders.setDone);
-  const [me, setMe] = useState<string | null>(() => localStorage.getItem("me"));
-  const [screen, setScreen] = useState<Screen>(() =>
-    localStorage.getItem("me") ? { kind: "home" } : { kind: "who" }
-  );
+  const [me, setMe] = useState<string | null>(storedMe);
+  const [screen, setScreen] = useState<Screen>(() => (storedMe() ? { kind: "home" } : { kind: "who" }));
 
   useEffect(() => {
     if (me) localStorage.setItem("me", me);
@@ -96,7 +101,7 @@ function Who({ onPick }: { onPick: (n: string) => void }) {
   return (
     <div className="page bottom">
       <div className="spacer" />
-      <h1>🍕 Post-Fair Pizza</h1>
+      <h1>{TITLE}</h1>
       <p className="sub">Who are you?</p>
       <div className="stack">
         {PEOPLE.map((p) => (
@@ -173,7 +178,7 @@ function Home({
   return (
     <div className={"page" + (data.locked ? "" : " has-sticky")}>
       <header className="top">
-        <h1>🍕 Post-Fair Pizza</h1>
+        <h1>{TITLE}</h1>
         <p className="sub">
           You're <b>{me}</b> · <a onClick={onSwitch}>not you?</a>
         </p>
@@ -206,7 +211,7 @@ function Home({
       </div>
 
       <h2 className="section">
-        Pizzas <span className="count">{pizzas.length} · deal needs 2+</span>
+        Pizzas <span className="count">{pizzas.length} · $11.99 each, deal needs 2+</span>
       </h2>
       {pizzas.length === 0 && <p className="muted">No pizzas yet.</p>}
       <div className="food">
@@ -270,7 +275,7 @@ function HostPanel({ data, onLock, onReset }: { data: Data; onLock: (l: boolean)
   const lines = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of data.pizzas) {
-      const key = `Medium ${p.crust}, ${p.sauce}${p.cheese !== "Normal" ? `, ${p.cheese} cheese` : ""}${
+      const key = `${SIZE} ${p.crust}, ${p.sauce}${p.cheese !== "Normal" ? `, ${p.cheese} cheese` : ""}${
         p.toppings.length ? ": " + [...p.toppings].sort().join(", ") : " (cheese only)"
       }`;
       m.set(key, (m.get(key) ?? 0) + 1);
@@ -394,7 +399,7 @@ function Builder({
   const toggle = (t: string) => {
     setToppings((cur) => {
       if (cur.includes(t)) return cur.filter((x) => x !== t);
-      if (cur.length >= 3) return cur;
+      if (cur.length >= MAX_TOPPINGS) return cur;
       return [...cur, t];
     });
   };
@@ -446,7 +451,7 @@ function Builder({
       <header className="top">
         <a onClick={onCancel}>← back to order</a>
         <h1>{person}'s pizza</h1>
-        <p className="sub">Medium · 3 toppings</p>
+        <p className="sub">{SIZE} · up to {MAX_TOPPINGS} toppings</p>
         <ForRow party={party} current={person} onPick={setPerson} />
       </header>
 
@@ -474,7 +479,7 @@ function Builder({
       </div>
 
       <h2 className="section">
-        Toppings <span className="count">{toppings.length}/3</span>
+        Toppings <span className="count">{toppings.length}/{MAX_TOPPINGS}</span>
       </h2>
       {TOPPINGS.map((g) => (
         <div key={g.group}>
@@ -482,7 +487,7 @@ function Builder({
           <div className="chips">
             {g.items.map((t) => {
               const on = toppings.includes(t.name);
-              const full = !on && toppings.length >= 3;
+              const full = !on && toppings.length >= MAX_TOPPINGS;
               return (
                 <button key={t.name} className={"chip" + (on ? " on" : "") + (full ? " dim" : "")} onClick={() => toggle(t.name)}>
                   {t.name}{t.extra && <sup>+$</sup>}
@@ -499,7 +504,7 @@ function Builder({
 
       <div className="sticky">
         <button className="big primary" disabled={saving} onClick={save}>
-          {saving ? "Adding…" : `Add ${person}'s pizza (${toppings.length}/3 toppings)`}
+          {saving ? "Adding…" : `Add ${person}'s pizza (${toppings.length}/${MAX_TOPPINGS} toppings)`}
         </button>
       </div>
     </div>
